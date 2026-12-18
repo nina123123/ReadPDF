@@ -1,0 +1,18 @@
+{
+  "name": "readpdf",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ReadPDF turns PDFs into editable reading copies with local notes, highlights and optional encrypted sync.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.cjs && node test/cloud-browser.cjs",
+    "test:cloud": "node test/cloud-browser.cjs"
+  },
+  "dependencies": { "pdfjs-dist": "5.6.205" },
+  "devDependencies": {
+    "pdf-lib": "1.17.1",
+    "playwright": "1.62.1"
+  }
+}

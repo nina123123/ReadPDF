@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>ReadPDF</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<input id="file" hidden type="file" accept=".pdf,application/pdf">
+<section id="home">
+  <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 24C12 21 6 21 2 21V6Q10 6 14 11Q18 6 26 6V21Q18 21 14 24V11M14 8Q13 2 20 2Q19 7 14 8Z"/></svg>ReadPDF</div>
+  <div id="welcome">
+    <canvas id="peaks" width="1440" height="372" aria-hidden="true"></canvas>
+    <h1>A quieter way to read PDFs</h1>
+    <p>Turn a PDF into adjustable text. Edit passages, highlight lines and keep notes as you read.</p>
+    <button id="choose" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5q0-1 1-1h5l3 3h8q1 0 1 1v11q0 1-1 1H4q-1 0-1-1ZM9 14h6M12 11v6"/></svg>Choose a PDF</button>
+    <small id="dropHint">or drop a file here</small>
+    <div id="error" role="alert">Start the local server and enable JavaScript to open PDFs.</div>
+    <div class="ornament"><i></i></div>
+    <div class="privacy">
+      <b data-icon="saved">Your PDF stays on this device</b>
+      <p>Reopen the same file in this browser to resume. Edits and notes stay here unless you enable encrypted sync. The original stays unchanged.</p>
+      <p>Best with selectable text. Scans need OCR or manual text entry. Columns and tables may read out of order.</p>
+    </div>
+  </div>
+</section>
+
+<button id="shade" aria-label="Dismiss sidebar" hidden></button>
+<aside id="drawer" aria-label="Document navigation" hidden>
+  <div class="identity">
+    <div><strong id="title"></strong><span id="info"></span></div>
+    <button id="closeDrawer" aria-label="Close sidebar" data-icon="close"></button>
+  </div>
+  <button id="open" data-icon="left">Open another PDF</button>
+  <nav><button id="contents" data-icon="list">Contents</button><button id="notebook" data-icon="note">Notebook</button></nav>
+  <div id="toc" class="panel"></div>
+  <div id="notes" class="panel" hidden></div>
+  <div id="find" class="panel" hidden>
+    <div class="query"><input type="search" id="query" spellcheck="false" aria-label="Search PDF text" placeholder="Search PDF text…" autocomplete="off"><button id="exitFind" data-icon="close" aria-label="Close search"></button></div>
+    <div id="count" role="status"></div><div id="matches"></div>
+    <button id="moreResults" hidden>Show more results</button>
+  </div>
+  <button id="cloudButton">Cloud sync <small id="cloudBadge"></small></button>
+  <div class="local"><span id="status" role="status" data-icon="saved">Saved on this device</span><button id="help" data-icon="help" aria-label="Reader help"></button></div>
+</aside>
+<main hidden>
+  <header>
+    <button id="menu" data-icon="sidebar" aria-label="Toggle sidebar" aria-controls="drawer"></button>
+    <span class="line"></span><button id="where" title="Show in contents"></button>
+    <div class="tools">
+      <button id="search" data-icon="search" aria-label="Search PDF text"></button>
+      <button id="type" aria-label="Reading settings" aria-expanded="false">Aa</button>
+      <button id="editPage" data-icon="edit" aria-label="Edit page text"></button>
+      <button id="bookmark" data-icon="bookmark" aria-label="Bookmark this page"></button>
+      <span class="line"></span><button id="focus" data-icon="expand" aria-label="Focus mode"></button>
+    </div>
+  </header>
+  <div id="settings" hidden>
+    <div class="row"><b>Reading settings</b><button data-icon="close" id="closeSettings" aria-label="Close settings"></button></div>
+    <div class="row">Text size <div class="step"><button id="smaller" aria-label="Smaller text">−</button><output id="size"></output><button id="bigger" aria-label="Larger text">+</button></div></div>
+    <div class="row">Typeface <select aria-label="Typeface" id="font"><option value="serif">Serif</option><option value="sans">Sans serif</option></select></div>
+    <div class="row">Line spacing <select aria-label="Line spacing" id="spacing"><option value="1.45">Compact</option><option value="1.7">Regular</option><option value="1.95">Relaxed</option></select></div>
+    <button id="compare">View original page</button>
+    <div class="choices"><button data-theme="paper">Paper</button><button data-theme="white">White</button><button data-theme="night">Night</button></div>
+  </div>
+  <div id="saveProblem" hidden>
+    <span id="saveMessage" role="alert"></span>
+    <button id="retrySave">Retry save</button>
+  </div>
+  <div id="scroll" tabindex="0" aria-label="Reading area">
+    <article>
+      <div class="pageTools">
+        <div id="kicker" aria-live="polite"></div>
+        <button id="original">View original</button>
+      </div>
+      <div id="notice" role="status"></div>
+      <div id="prose" dir="auto"></div>
+      <div id="preview" hidden></div>
+      <div id="ending">
+        <button id="back" data-icon="left">Previous</button>
+        <span id="endLabel" hidden>End of document</span>
+        <button id="forward">Next page</button>
+      </div>
+    </article>
+  </div>
+  <div id="resultTools" aria-label="Search navigation" role="group" hidden>
+    <button id="returnPlace" data-icon="left">Return</button>
+    <span id="matchNumber" role="status"></span>
+    <button id="prevMatch" data-icon="left" aria-label="Previous match"></button>
+    <button id="nextMatch" data-icon="right" aria-label="Next match"></button>
+    <button id="endMatches" data-icon="close" aria-label="Keep reading here"></button>
+  </div>
+  <footer>
+    <button data-icon="left" id="prev" aria-label="Previous PDF page"></button>
+    <button id="location" aria-label="Go to PDF page"></button>
+    <input type="range" min="1" id="progress" aria-label="PDF page">
+    <span id="percent"></span>
+    <button data-icon="right" id="next" aria-label="Next PDF page"></button>
+  </footer>
+</main>
+<div id="selection" hidden role="group" aria-label="Selected text actions">
+  <button id="highlight" data-icon="pen">Highlight</button><span class="line"></span><button id="annotate" data-icon="edit">Add note</button><button id="cancel" data-icon="close" aria-label="Clear selection"></button>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="jump" aria-label="Go to PDF page">
+  <form id="pageForm"><div class="row"><b>Go to PDF page</b><button type="button" data-dismiss data-icon="close" aria-label="Close"></button></div>
+  <div class="row"><input type="number" id="number" inputmode="numeric" aria-label="Page number" min="1" required> <span id="total"></span><button class="primary">Go</button></div></form>
+</dialog>
+<dialog id="editor" aria-labelledby="editTitle">
+  <div class="row"><b id="editTitle"></b><button data-dismiss data-icon="close" aria-label="Cancel"></button></div>
+  <blockquote></blockquote>
+  <div id="colors" class="row"></div>
+  <textarea rows="4" id="memo" autocomplete="off" spellcheck="false" placeholder="Write a note…" aria-label="Note"></textarea>
+  <div class="row"><button id="remove">Delete</button><button class="primary" id="save">Save</button></div>
+</dialog>
+<dialog id="change" aria-labelledby="changeTitle">
+  <div class="row"><b id="changeTitle"></b><button data-dismiss data-icon="close" aria-label="Cancel"></button></div>
+  <textarea id="draft" maxlength="5000000" autocomplete="off" dir="auto" aria-label="Page text" spellcheck="false"></textarea>
+  <div class="hint">Only the reading copy changes. Highlights that lose their text stay in Notebook as unlinked quotes.</div>
+  <div class="row"><button id="reset">Use extracted text</button><button id="apply" class="primary">Save changes</button></div>
+</dialog>
+<dialog id="busy" aria-label="Opening PDF">
+  <div class="row"><b>Opening PDF</b><button id="stop">Cancel</button></div>
+  <progress aria-label="Reading pages"></progress>
+  <p role="status" id="loading"></p>
+</dialog>
+<dialog id="guide" aria-label="Reader help">
+  <div class="row"><b>Reader help</b><button data-dismiss data-icon="close" aria-label="Close"></button></div>
+  <p>Swipe left or right across the text or use Page Down and Page Up to read one screen at a time. The arrows and slider jump whole PDF pages. Tap the page number to jump directly.</p>
+  <p>Open Contents for the outline and page list. Search with / or the magnifier. After choosing a match, step through results, tap Return to go back to your place, or close the search strip to stay here.</p>
+  <p>Select text (touch and hold on a phone) to highlight it or add a note. Tap a highlight to edit it. Open Notebook for saved passages and bookmarks.</p>
+  <p>Use Aa to adjust the type and theme. Use the pencil to correct page text. Edits also appear in Contents. Compare with the original for diagrams, scans and columns. There’s no automatic OCR.</p>
+  <p>Reopen the same PDF in this browser to resume. Local data is unencrypted and may disappear if you clear site data or use private browsing. Cloud sync is optional. Use Cloud sync to manage this PDF. Clearing local data leaves any cloud copy intact.</p>
+  <button id="forget">Clear this PDF’s saved data…</button>
+</dialog>
+<dialog id="confirmClear" aria-label="Clear saved data">
+  <p>Delete all edits, highlights, notes, bookmarks and reading position for this PDF from this browser? This cannot be undone.</p>
+  <div class="row"><button data-dismiss>Cancel</button><button id="clear">Delete saved data</button></div>
+</dialog>
+<button id="syncAlert" hidden>Sync conflict · Review</button>
+<dialog id="cloud" aria-label="Encrypted cloud sync">
+  <div class="row"><b>Encrypted sync</b><button data-dismiss data-icon="close" aria-label="Close"></button></div>
+  <p id="cloudState" role="status"></p>
+  <p id="cloudSetup">Cloud access is disabled. Set up Firebase Authentication and Firestore first. See SYNC.md. You can keep reading offline.</p>
+  <form id="cloudLogin" hidden autocomplete="off">
+    <p>Sync this PDF’s notes, highlight positions, text changes and place automatically. PDF files, original page text, filenames and bookmarks stay here. Text you type or paste in notes and edits will sync.</p>
+    <label>Existing account email<input name="email" type="email" required></label>
+    <label>Account password<input name="password" type="password" required autocomplete="off"></label>
+    <label>Separate sync phrase<input name="phrase" type="password" minlength="20" required autocomplete="off"></label>
+    <small>Use at least 20 characters. Save the exact phrase somewhere safe. It cannot be reset.</small>
+    <label><input id="createRecord" name="create" type="checkbox"> Create the first cloud copy of this PDF</label>
+    <label id="confirmPhrase" hidden>Repeat sync phrase<input type="password" name="confirmPhrase" autocomplete="off"></label>
+    <label><input type="checkbox" required> Trust this browser to store the key and renew sign-in for this PDF.</label>
+    <button class="primary" id="linkNow">Enable automatic sync</button>
+  </form>
+  <div id="cloudOn" hidden>
+    <p>Automatic sync is on for this PDF. Offline changes stay here until sync succeeds.</p>
+    <form id="resolve" hidden>
+      <p>Both copies changed. Choose one version for each item. The other version will be replaced.</p>
+      <div id="conflicts"></div>
+      <button class="primary">Apply choices and sync</button>
+    </form>
+    <button id="cloudRetry">Sync now</button>
+  </div>
+  <button id="cloudForget" hidden>Forget pairing and merge history…</button>
+  <button id="cloudDisconnect" hidden>Turn off and remove device key</button>
+</dialog>
+</body>
+</html>
